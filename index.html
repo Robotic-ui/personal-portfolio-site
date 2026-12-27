@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sebastian Rusbacky | Personal Portfolio</title>
+    <meta name="description" content="Portfolio of Sebastian Rusbacky, beginner web developer from O'ahu, Hawaii. Python and web development projects.">
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <!-- Learning resources
+         CSS selectors: https://youtu.be/Dfj0B6aL7Hs
+         Flexbox: https://www.youtube.com/watch?v=bbaKrRU4MVk
+         Inspect tool: https://youtu.be/oRKlKhFt2Rg -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/3.5.0/remixicon.min.css">
+    <link rel="stylesheet" href="src/main.css">
+</head>
+
+<body>
+    <!-- ===== NAVBAR ===== -->
+    <nav>
+        <div class="nav-item">
+            <a href="index.html">
+                <img src="images/logo.png" alt="Sebastian Rusbacky logo" width="110" height="98">
+            </a>
+        </div>
+
+        <div class="nav-item">
+            <ul class="nav-links">
+                <li class="link"><a href="index.html" class="active">Home</a></li>
+                <li class="link"><a href="about.html">About</a></li>
+                <li class="link"><a href="contact.html">Contact</a></li>
+            </ul>
+        </div>
+
+        <div class="nav-item">
+            <a class="btn" href="https://github.com/Robotic-ui" target="_blank" rel="noopener noreferrer">Hire me</a>
+        </div>
+    </nav>
+
+    <!-- ===== HEADER ===== -->
+    <header class="container fade-in">
+        <div class="content">
+            <span class="blur"></span>
+            <span class="blur"></span>
+            <h4>Let's create Together</h4>
+            <h1>Hi, I'm <span>Sebastian</span>, a beginner web dev!</h1>
+            <p>I was born in O'ahu, Hawaii on July 28th, 2004</p>
+            <a class="btn" href="about.html">Get to know me</a>
+        </div>
+
+        <div class="image slide-in">
+            <img src="images/header.png" alt="Hero illustration">
+        </div>
+    </header>
+
+    <!-- ===== PAST PROJECTS ===== -->
+    <section class="container fade-in" id="projects">
+        <h2 class="header">Past Projects</h2>
+        <div class="projects slide-in">
+            <div class="card fade-in">
+                <span><i class="ri-money-dollar-box-line"></i></span>
+                <h4>Port Probing Tool</h4>
+                <p>I created a port probing tool using Python which will automatically scan a host machine for vulnerabilities.</p>
+                <a href="https://github.com/Robotic-ui" target="_blank" rel="noopener noreferrer">See GitHub repo <i class="ri-arrow-right-line"></i></a>
+            </div>
+
+            <div class="card fade-in">
+                <span><i class="ri-bug-line"></i></span>
+                <h4>Fix Your Bugs</h4>
+                <p>If you have any problem in your code, tell me and I will help you fix it.</p>
+                <a href="https://github.com/Robotic-ui" target="_blank" rel="noopener noreferrer">See GitHub repo <i class="ri-arrow-right-line"></i></a>
+            </div>
+
+            <div class="card fade-in">
+                <span><i class="ri-shake-hands-line"></i></span>
+                <h4>Cooperation</h4>
+                <p>You want to work together? Check my GitHub profile or email me at rusbacks8015@faytech.edu</p>
+                <a href="https://github.com/Robotic-ui" target="_blank" rel="noopener noreferrer">Open GitHub <i class="ri-arrow-right-line"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="fade-in">
+        <div class="socials slide-in">
+            <a href="https://www.instagram.com/sebastian.jebaited/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="ri-instagram-line"></i></a>
+            <a href="https://github.com/Robotic-ui" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="ri-github-fill"></i></a>
+        </div>
+        <div class="copyright fade-in">
+            &copy; <span id="year">2026</span> <strong>Sebastian Rusbacky</strong>. All Rights Reserved.
+        </div>
+    </footer>
+
+    <script src="src/main.js"></script>
+</body>
+
+</html>
