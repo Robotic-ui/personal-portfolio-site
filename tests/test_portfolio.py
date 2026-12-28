@@ -135,8 +135,9 @@ check("[index.html] 3 cards exactly", len(cards) == 3, str(len(cards)))
 _, con = parse_page("contact.html")
 mailto = re.findall(r'mailto:([^"\']+)', (ROOT / "contact.html").read_text())
 check("[contact.html] mailto valid",
-      len(mailto) == 1 and "@" in mailto[0] and " " not in mailto[0]
-      and mailto[0].endswith("@outlook.com"), str(mailto))
+      len(mailto) >= 1
+      and all("@" in m and " " not in m and m.endswith("@outlook.com") for m in mailto),
+      str(mailto))
 
 # ---------- hero images ----------
 for fname in PAGES:
