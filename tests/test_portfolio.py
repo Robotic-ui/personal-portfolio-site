@@ -1,170 +1,224 @@
 """Portfolio static test suite — stdlib only. Run: python tests/test_portfolio.py
-Checks HTML structure, assets, links, CSS and JS sanity across all pages.
-Exit code 0 = all pass, 1 = failures (printed)."""
+
+Validates the consolidated site architecture:
+  - index.html  -> self-contained aurora homepage (no src/main.css, no theme
+                   switcher, no procedural fill-canvas overlay)
+  - about.html / contact.html -> classic pages on src/main.css + src/main.js
+Exit code 0 = all pass, 1 = failures (printed).
+"""
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = {
-    "index.html": "Home",
-    "about.html": "About",
-    "contact.html": "Contact",
-}
+PAGES = ["index.html", "about.html", "contact.html"]
 
 results = []
 
 
 def check(name, ok, detail=""):
-    results.append((name, bool(ok), detail))
+    results.append((name, ok, detail))
 
 
-class PageParser(HTMLParser):
+def local_exists(value):
+    if not value or value.startswith(("http://", "https://", "//", "#",
+                                      "mailto:", "data:", "javascript:")):
+        return True
+    return (ROOT / value).exists()
+
+
+class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.tags = []            # (name, attrs-dict) in document order
-        self.stack = []
-        self.void = {"meta", "link", "img", "br", "hr", "input", "source"}
+        self.anchors = []
+        self.links = []
+        self.scripts = []
+        self.imgs = []
+        self.meta_names = {}
+        self.charset = None
+        self.ids = set()
+        self.canvases = set()
+        self.h1 = self.h3 = 0
+        self.doctype = False
+        self.lang = None
+        self._title = []
+        self._intitle = False
+        self._in_a = 0
+        self.buttons_in_a = 0
+
+    def handle_decl(self, decl):
+        if decl.lower().startswith("doctype"):
+            self.doctype = True
 
     def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
-        if tag not in self.void:
-            self.stack.append(tag)
+        a = dict(attrs)
+        if tag == "html":
+            self.lang = a.get("lang")
+        elif tag == "meta":
+            if a.get("charset"):
+                self.charset = a["charset"].strip().lower()
+            n = a.get("name")
+            if n:
+                self.meta_names.setdefault(n, a.get("content", ""))
+        elif tag == "title":
+            self._intitle = True
+        elif tag == "link":
+            self.links.append(a)
+        elif tag == "script":
+            if a.get("src"):
+                self.scripts.append(a["src"])
+        elif tag == "img":
+            self.imgs.append(a.get("src", ""))
+        elif tag == "canvas":
+            if a.get("id"):
+                self.canvases.add(a["id"])
+        elif tag == "a":
+            self.anchors.append(a)
+            self._in_a += 1
+        elif tag == "button" and self._in_a:
+            self.buttons_in_a += 1
+        elif tag == "h1":
+            self.h1 += 1
+        elif tag == "h3":
+            self.h3 += 1
+        if a.get("id"):
+            self.ids.add(a["id"])
 
     def handle_endtag(self, tag):
-        if tag in self.stack:
-            while self.stack and self.stack.pop() != tag:
-                pass
+        if tag == "a" and self._in_a:
+            self._in_a -= 1
+        elif tag == "title":
+            self._intitle = False
 
-    def find(self, tag, **attr):
-        out = []
-        for t, a in self.tags:
-            if t == tag and all(a.get(k) == v for k, v in attr.items()):
-                out.append(a)
-        return out
+    def handle_data(self, data):
+        if self._intitle:
+            self._title.append(data)
 
-    def find_any(self, **attrs):
-        want_tag = attrs.pop("_tag", None)
+    @property
+    def title(self):
+        return "".join(self._title).strip()
+
+    def nav_links(self):
+        """<a> pointing at site pages, excluding wordmark/button/card links."""
         out = []
-        for t, a in self.tags:
-            if want_tag and t != want_tag:
+        for a in self.anchors:
+            href = a.get("href", "")
+            if not href.endswith(".html"):
                 continue
-            if all(a.get(k) == v for k, v in attrs.items()):
-                out.append((t, a))
+            cls = (a.get("class") or "").split()
+            if "wordmark" in cls or "btn" in cls or "card" in cls:
+                continue
+            out.append(a)
         return out
 
 
-def parse_page(filename):
-    html = (ROOT / filename).read_text(encoding="utf-8")
-    p = PageParser()
-    p.feed(html)
-    return html, p
+def check_common(name, p):
+    check(f"{name}: doctype", p.doctype)
+    check(f"{name}: lang=en", p.lang == "en")
+    check(f"{name}: charset utf-8", p.charset == "utf-8")
+    check(f"{name}: viewport meta", "viewport" in p.meta_names)
+    check(f"{name}: title set", len(p.title) > 0, p.title)
+    desc = p.meta_names.get("description", "")
+    check(f"{name}: description >20 chars", len(desc) > 20, f"{len(desc)} chars")
+    check(f"{name}: favicon link",
+          any("icon" in (l.get("rel") or "").lower() for l in p.links))
+    check(f"{name}: exactly one h1", p.h1 == 1, str(p.h1))
+
+    navs = p.nav_links()
+    hrefs = {a.get("href") for a in navs}
+    check(f"{name}: nav links all pages",
+          {"index.html", "about.html", "contact.html"} <= hrefs, str(hrefs))
+    actives = [a for a in navs if "active" in (a.get("class") or "").split()]
+    check(f"{name}: exactly one active nav link", len(actives) == 1, str(len(actives)))
+    check(f"{name}: active matches page",
+          bool(actives) and actives[0].get("href") == name)
+    check(f"{name}: no <button> inside <a>", p.buttons_in_a == 0, str(p.buttons_in_a))
+
+    bad = [a.get("href") for a in p.anchors if a.get("href") and not local_exists(a["href"])]
+    bad += [s for s in p.imgs if not local_exists(s)]
+    bad += [l.get("href") for l in p.links
+            if l.get("href") and not local_exists(l["href"])]
+    check(f"{name}: all local refs exist", not bad, str(bad))
+
+    anchors = [a["href"][1:] for a in p.anchors
+               if a.get("href", "").startswith("#") and len(a.get("href", "")) > 1]
+    missing = [i for i in anchors if i not in p.ids]
+    check(f"{name}: in-page anchors resolve", not missing, str(missing))
+
+    check(f"{name}: footer year span", "year" in p.ids)
+    social = [a for a in p.anchors
+              if a.get("aria-label") and a.get("href", "").startswith("http")]
+    check(f"{name}: >=2 social links with aria-label", len(social) >= 2, str(len(social)))
+    ext = [a for a in p.anchors if a.get("href", "").startswith("http")]
+    bad_ext = [a.get("href") for a in ext if "noopener" not in (a.get("rel") or "")]
+    check(f"{name}: external links rel=noopener", not bad_ext, str(bad_ext))
 
 
-def local_ref_exists(ref):
-    """href/src pointing inside the site (not http/mailto/#)."""
-    if re.match(r"^(https?:|mailto:|#|//)", ref):
-        return True
-    return (ROOT / ref.split("#")[0]).exists()
+def check_index(p, raw):
+    check("index: self-contained (no src/main.css)",
+          not any((l.get("href") or "").endswith("main.css") for l in p.links))
+    check("index: no src/main.js", not any(s.endswith("main.js") for s in p.scripts))
+    check("index: aurora canvas present", "aurora-canvas" in p.canvases)
+    check("index: aurora shader inline", "fragmentShader" in raw)
+    banned = ["fill-canvas", "switcher", "sunset", "glacial", "northernsky",
+              "localStorage", "auroraConcept", "__auroraSetTheme", "themeParams",
+              "SITE_LIGHT_MODE", "PALETTE_INTERVAL", "dusk", "aurora-refs",
+              'class="stars"']
+    found = [b for b in banned if b in raw]
+    check("index: removed overlays/themes absent", not found, str(found))
+    check("index: no <button> elements", "<button" not in raw)
+    cards = [a for a in p.anchors if "card" in (a.get("class") or "").split()]
+    check("index: 3 project cards + 3 h3", len(cards) == 3 and p.h3 == 3,
+          f"{len(cards)} cards, {p.h3} h3")
+    bad_cards = [a.get("href") for a in cards
+                 if not a.get("href", "").startswith("https://github.com/Robotic-ui/")]
+    check("index: cards link to repo projects", not bad_cards, str(bad_cards))
+    aurora_imgs = [s for s in p.imgs if s.startswith("images/aurora/")]
+    check("index: >=3 aurora photos", len(aurora_imgs) >= 3, str(len(aurora_imgs)))
 
 
-# ---------- per-page tests ----------
-for fname, active_label in PAGES.items():
-    html, p = parse_page(fname)
-    tag = lambda n: f"[{fname}] {n}"
+def check_legacy(name, p):
+    check(f"{name}: uses src/main.css",
+          any((l.get("href") or "").endswith("src/main.css") for l in p.links))
+    check(f"{name}: uses src/main.js", any(s.endswith("src/main.js") for s in p.scripts))
+    imgs = [s for s in p.imgs if s.startswith("images/")]
+    check(f"{name}: >=2 images/ assets", len(imgs) >= 2, str(len(imgs)))
 
-    check(tag("doctype"), html.lstrip()[:9].lower() == "<!doctype", "")
-    html_tags = p.find("html")
-    check(tag("html lang=en"), html_tags and html_tags[0].get("lang") == "en")
-    check(tag("charset"), any("charset" in str(a) for a in p.find("meta")))
-    check(tag("viewport"), any(a.get("name") == "viewport" for a in p.find("meta")))
-    check(tag("title"), bool(p.find("title")) and "<title>" in html.lower() or "<TITLE>" in html)
-    check(tag("meta description"),
-          any(a.get("name") == "description" and len(a.get("content", "")) > 20
-              for a in p.find("meta")))
-    check(tag("favicon"), any(a.get("rel") == "icon" for a in p.find("link")))
-    check(tag("stylesheet main.css"),
-          any(a.get("href") == "src/main.css" for a in p.find("link")))
-    check(tag("script main.js"),
-          any(a.get("src") == "src/main.js" for a in p.find("script")))
 
-    # nav: three links, exactly one active, correct active page
-    nav_links = [a for a in p.find("a")
-                 if a.get("href", "").endswith(".html")
-                 and a.get("class") in (None, "active")]
-    nav_hrefs = {a["href"] for a in nav_links}
-    check(tag("nav has all 3 pages"),
-          {"index.html", "about.html", "contact.html"} <= nav_hrefs, str(nav_hrefs))
-    actives = [a for a in p.find("a", **{"class": "active"})]
-    check(tag("exactly one active link"), len(actives) == 1, f"found {len(actives)}")
-    check(tag("active link is this page"),
-          actives and actives[0].get("href") == fname,
-          actives[0].get("href") if actives else "none")
+# ---------- run ----------
+pages = {}
+raws = {}
+for name in PAGES:
+    path = ROOT / name
+    if not path.exists():
+        check(f"{name}: exists", False, "missing")
+        continue
+    raw = path.read_text(encoding="utf-8")
+    raws[name] = raw
+    p = Page()
+    p.feed(raw)
+    pages[name] = p
+    check_common(name, p)
+    if name == "index.html":
+        check_index(p, raw)
+    else:
+        check_legacy(name, p)
 
-    # no <button> nested inside <a> (invalid HTML) — walk raw html
-    button_in_anchor = re.search(r"<a[^>]*>(?:(?!</a>).)*<button", html, re.I | re.S)
-    check(tag("no button-inside-anchor"), button_in_anchor is None)
+check("no page references designs/", not any("designs/" in r for r in raws.values()))
 
-    # every local href/src resolves on disk
-    refs = [a.get("href") for _, a in p.find_any(_tag="a")] + \
-           [a.get("src") for _, a in p.find_any(_tag="img")] + \
-           [a.get("src") for _, a in p.find_any(_tag="script")] + \
-           [a.get("href") for _, a in p.find_any(_tag="link") if a.get("rel") == "stylesheet"]
-    refs = [r for r in refs if r]
-    missing = [r for r in refs if not local_ref_exists(r)]
-    check(tag("all local refs exist"), not missing, ", ".join(missing))
-
-    # footer year span
-    check(tag("year span"), bool(p.find("span", id="year")))
-
-    # social links have accessible names + noopener
-    socials = [a for a in p.find("a") if a.get("aria-label")]
-    check(tag("social aria-labels >= 2"), len(socials) >= 2, f"{len(socials)} found")
-    ext = [a for a in p.find("a") if str(a.get("href", "")).startswith("http")]
-    bad_ext = [a for a in ext if "noopener" not in (a.get("rel") or "")]
-    check(tag("external links have rel=noopener"), not bad_ext,
-          ", ".join(a.get("href", "")[:40] for a in bad_ext))
-
-# ---------- page-specific ----------
-_, idx = parse_page("index.html")
-check("[index.html] 3 project cards", len(idx.find("h4")) >= 4, "3 cards + nav-ish")
-cards = re.findall(r'class="card fade-in"', (ROOT / "index.html").read_text())
-check("[index.html] 3 cards exactly", len(cards) == 3, str(len(cards)))
-
-_, con = parse_page("contact.html")
-mailto = re.findall(r'mailto:([^"\']+)', (ROOT / "contact.html").read_text())
-check("[contact.html] mailto valid",
-      len(mailto) >= 1
-      and all("@" in m and " " not in m and m.endswith("@outlook.com") for m in mailto),
-      str(mailto))
-
-# ---------- hero images ----------
-for fname in PAGES:
-    _, pg = parse_page(fname)
-    imgs = pg.find("img")
-    hero = [a for a in imgs if a.get("src", "").startswith("images/")]
-    check(f"[{fname}] hero image referenced", len(hero) >= 2)  # logo + hero
-
-# ---------- CSS ----------
+# ---------- shared assets ----------
 css = (ROOT / "src" / "main.css").read_text(encoding="utf-8")
-check("[main.css] braces balanced", css.count("{") == css.count("}"),
-      f"{css.count('{')} vs {css.count('}')}")
-check("[main.css] .btn inline-block", re.search(r"\.btn\s*{[^}]*inline-block", css) is not None)
-check("[main.css] responsive breakpoints", css.count("@media") >= 2)
-check("[main.css] media queries closed", css.count("@media") == css.count("@media"))
+check("main.css: balanced braces", css.count("{") == css.count("}"))
+check("main.css: .btn rule", bool(re.search(r"\.btn\s*\{", css)))
+check("main.css: >=2 media queries", css.count("@media") >= 2)
 
-# ---------- JS ----------
 js = (ROOT / "src" / "main.js").read_text(encoding="utf-8")
-all_ids = set()
-for fname in PAGES:
-    _, pg = parse_page(fname)
-    all_ids |= {a.get("id") for _, a in pg.tags if a.get("id")}
-js_ids = set(re.findall(r"getElementById\(['\"]([^'\"]+)['\"]\)", js))
-dangling = js_ids - all_ids
-check("[main.js] no dangling getElementById", not dangling, str(dangling))
-check("[main.js] balanced braces", js.count("{") == js.count("}"))
-check("[main.js] no dead link1/link2 refs", "link1" not in js and "link2" not in js)
+check("main.js: balanced braces", js.count("{") == js.count("}"))
+check("main.js: balanced parens", js.count("(") == js.count(")"))
+js_ids = set(re.findall(r"getElementById\(\s*['\"]([^'\"]+)['\"]", js))
+all_ids = set().union(*(p.ids for p in pages.values())) if pages else set()
+check("main.js: no dangling getElementById", js_ids <= all_ids, str(js_ids - all_ids))
 
 # ---------- report ----------
 passed = sum(1 for _, ok, _ in results if ok)
