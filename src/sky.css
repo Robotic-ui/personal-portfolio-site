@@ -1,0 +1,114 @@
+/* ==========================================================================
+   SHARED AURORA SKY — about.html / contact.html
+   Mirrors the index.html "curtains" scene: fixed WebGL sky, parallax terrain
+   photo layers, city band, haze seams, vignette. NO spill-glow overlay
+   (removed 2026-12-29: it washed a second animated band over the mountains).
+   Load AFTER src/main.css. Requires three.js r128 + src/sky.js.
+   ========================================================================== */
+
+/* ---- scene shell (fixed behind content) ---- */
+.scene{position:fixed; inset:0; z-index:0; overflow:hidden;
+  background:linear-gradient(180deg,#060B1E 0%,#0A1230 28%,#1E3C72 52%,#3A2E5E 74%,#6B4A7A 88%,#C98AA0 100%);}
+#aurora-canvas{position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none;}
+.sky-overlay{position:absolute; inset:0; z-index:2; background:linear-gradient(180deg,rgba(6,11,30,.18) 0%,rgba(10,18,48,.12) 34%,rgba(6,11,30,.30) 100%); pointer-events:none;}
+
+/* soft CSS fallback aurora (only when WebGL/three.js fails) — no repeating tile */
+.aurora-fallback{position:absolute; inset:0; z-index:1; pointer-events:none; display:none;
+  background:
+    radial-gradient(60% 55% at 22% 22%, rgba(86,232,165,.42) 0%, transparent 65%),
+    radial-gradient(55% 60% at 48% 30%, rgba(45,212,191,.40) 0%, transparent 70%),
+    radial-gradient(60% 55% at 74% 24%, rgba(34,211,238,.42) 0%, transparent 65%),
+    radial-gradient(70% 50% at 88% 32%, rgba(232,121,249,.30) 0%, transparent 70%),
+    radial-gradient(80% 45% at 50% 8%, rgba(168,230,193,.20) 0%, transparent 70%);
+  filter:blur(6px) saturate(1.25);}
+body.aurora-failed .aurora-fallback{display:block}
+body.aurora-failed #aurora-canvas{display:none}
+
+/* ---- atmospheric horizon haze at every seam ---- */
+.haze-seam{position:absolute; left:0; right:0; z-index:3; pointer-events:none; mix-blend-mode:screen; background:linear-gradient(180deg,transparent 0%,rgba(13,31,60,.08) 55%,rgba(13,31,60,.10) 100%);}
+.haze-seam.h1{top:34vh; height:70px;}
+.haze-seam.h2{top:56vh; height:60px;}
+.haze-seam.h3{top:68vh; height:60px;}
+.haze-seam.h4{top:80vh; height:70px;}
+
+/* ---- city photo band (bottom stage) ---- */
+.city-band{position:absolute; left:0; right:0; bottom:0; z-index:4; pointer-events:none; line-height:0;}
+/* brightness bumped vs index (+.12) to compensate for the readability scrim below */
+.city-band img{display:block; width:100%; height:auto; max-height:42vh; object-fit:cover; object-position:bottom center;
+  filter:brightness(.88) saturate(.92) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 38%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 38%);}
+.city-band::after{content:""; position:absolute; inset:0; background:rgba(6,11,30,.19);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 35%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 35%);}
+.city-band.hidden{display:none}
+
+/* ---- parallax terrain photo layers (bottom-aligned) ---- */
+.terrain-layer{position:absolute; left:0; right:0; bottom:0; z-index:3; pointer-events:none; line-height:0; overflow:hidden;}
+.terrain-layer img{display:block; width:100%; height:100%; object-fit:cover; object-position:center bottom;
+  filter:brightness(.75) saturate(.82) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 47%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 47%);}
+.terrain-layer.hidden{display:none}
+.terrain-layer.t-upper{bottom:20vh; height:40vh; z-index:2; opacity:.8;
+  /* fade left+right edges so leftover branch slivers dissolve into the sky */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);}
+.terrain-layer.t-upper img{filter:brightness(.72) saturate(.81) hue-rotate(-3deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 50%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 50%);}
+.terrain-layer.t-mid{bottom:13vh; height:32vh; z-index:3; opacity:.9;
+  /* fade the LEFT edge — terrain-mid photo still has branch remnants there */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 24%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 24%);}
+.terrain-layer.t-mid img{filter:brightness(.82) saturate(.87) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 45%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 45%);}
+
+/* ---- vignette at page edges ---- */
+.vignette{position:absolute; inset:0; z-index:6; pointer-events:none; background:radial-gradient(ellipse 120% 90% at 50% 45%,transparent 55%,rgba(3,6,15,.45) 100%);}
+
+/* ---- readability scrim: uniform dark veil between sky and page content.
+   Subpage text sits on the bright aurora band zone; this keeps it readable.
+   (Index doesn't need it — its layout puts content below the band.) ---- */
+body::before{content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg, rgba(6,11,30,.18) 0%, rgba(6,11,30,.35) 100%);}
+
+/* ---- lift page content above the fixed scene + scrim ----
+   nav keeps main.css sticky/z-1000 (do NOT redeclare its position);
+   header is already position:relative in main.css — just needs z-index. */
+header{z-index:10;}
+footer{position:relative; z-index:10;}
+
+/* ============ NAV BAR — matches index.html ============ */
+:root{
+  --text:#EAF2FF; --muted:#A9B8D9; --aurora-green:#56E8A5;
+  --font-display:'Fraunces',Georgia,'Times New Roman',serif;
+  --font-body:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+/* keep main.css sticky/z-1000 for UX; strip the purple bar chrome so the
+   nav reads exactly like the homepage's transparent nav over the sky.
+   (main.js keeps toggling .scrolled — neutralized here.) */
+nav{max-width:1080px; background:transparent; box-shadow:none; border-radius:0;
+   backdrop-filter:none; -webkit-backdrop-filter:none; padding:.5rem 1rem 1.2rem;}
+nav.scrolled{background:transparent;}
+.wordmark{font-family:var(--font-display); font-weight:700; font-size:1.25rem; letter-spacing:.01em; text-decoration:none; color:var(--text);}
+.nav-links{display:flex; align-items:center; gap:1.4rem;}
+.nav-links a:not(.btn){text-decoration:none; color:var(--muted); font-size:.9rem; font-weight:500; transition:color .2s;}
+.nav-links a:not(.btn):hover{color:var(--text)}
+.nav-links a.active{color:var(--text)}
+/* pill buttons (index style) — loaded after main.css, so these win */
+.btn{display:inline-flex; align-items:center; gap:.4rem; font-weight:600; font-size:.9rem;
+     text-decoration:none; padding:.62rem 1.25rem; border-radius:999px; border:1px solid transparent;
+     cursor:pointer; background:rgba(255,255,255,.06); color:var(--text);
+     transition:transform .2s,box-shadow .2s,background .2s,color .2s;}
+.btn:hover{background:rgba(255,255,255,.12); transform:translateY(-2px);}
+.btn-primary{background:var(--aurora-green); color:#06210F; border-color:transparent; box-shadow:0 6px 22px rgba(86,232,165,.35);}
+.btn-primary:hover{background:var(--aurora-green); transform:translateY(-2px); box-shadow:0 10px 28px rgba(86,232,165,.45);}
+.btn-ghost{background:rgba(255,255,255,.06); color:var(--text); border-color:rgba(160,190,230,.35);}
+.btn-ghost:hover{background:rgba(255,255,255,.12); transform:translateY(-2px);}
+.hire{padding:.5rem 1.05rem; font-size:.82rem;}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important; transition:none !important;}
+}

@@ -91,10 +91,7 @@ body.aurora-failed #aurora-canvas{display:none}
 .terrain-layer.t-mid img{filter:brightness(.74) saturate(.85) hue-rotate(-5deg);
   -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 45%);
   mask-image:linear-gradient(180deg,transparent 0%,#000 45%);}
-/* aurora spill: faint tint over terrain, tracks palette ~6s */
-.spill-glow{position:absolute; left:0; right:0; bottom:0; height:60vh; z-index:4; pointer-events:none; mix-blend-mode:screen; background-color:rgba(86,232,165,.10); opacity:.85; animation:spillTint 6s ease-in-out infinite alternate;}
-@keyframes spillTint{0%{background-color:rgba(86,232,165,.11)}50%{background-color:rgba(232,121,249,.10)}100%{background-color:rgba(34,211,238,.10)}}
-@media (prefers-reduced-motion: reduce){ .spill-glow{animation:none !important;} }
+/* (spill-glow overlay removed 2026-12-29 — animated tint washed a second band over the mountains) */
 
 
 /* ============ LAYOUT / CONTENT ============ */
@@ -184,7 +181,6 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.19);}
   </div>
   <div class="haze-seam h4" aria-hidden="true"></div>
   <div class="vignette" aria-hidden="true"></div>
-  <div class="spill-glow" aria-hidden="true"></div>
 </div>
 
 
@@ -331,18 +327,18 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.19);}
       '  float ph = mod(phaseIdx, 4.0);',
       '  float phNext = mod(phaseIdx + 1.0, 4.0);',
       '  // per-phase palettes: body / lower-edge / upper-fringe',
-      '  vec3 body1 = vec3(0.624, 0.827, 0.627);  // #9FD3A0 pale green',
-      '  vec3 body2 = vec3(0.624, 0.827, 0.627);  // #9FD3A0 green',
-      '  vec3 body3 = vec3(0.478, 0.420, 0.710);  // #7A6BB5 violet-blue',
-      '  vec3 body4 = vec3(0.373, 0.698, 0.478);  // deep green',
-      '  vec3 low1 = vec3(0.788, 0.541, 0.627);   // #C98AA0 pink (faint)',
-      '  vec3 low2 = vec3(0.753, 0.537, 0.659);   // #D089A8 pink-magenta',
-      '  vec3 low3 = vec3(0.624, 0.827, 0.627);   // pale green base',
-      '  vec3 low4 = vec3(0.478, 0.420, 0.710);   // violet accent',
-      '  vec3 top1 = vec3(0.624, 0.827, 0.627);   // faint green',
-      '  vec3 top2 = vec3(0.659, 0.314, 0.369);   // #A8505E crimson whisper',
-      '  vec3 top3 = vec3(0.373, 0.498, 0.722);   // #5F7FB8 blue',
-      '  vec3 top4 = vec3(0.690, 0.290, 0.333);   // #B04A55 crimson fringe',
+      '  vec3 body1 = vec3(0.184, 0.749, 0.443);  // GREEN #2FBF71',
+      '  vec3 body2 = vec3(0.545, 0.361, 0.965);  // PURPLE #8B5CF6',
+      '  vec3 body3 = vec3(0.957, 0.447, 0.714);  // PINK #F472B6',
+      '  vec3 body4 = vec3(0.898, 0.282, 0.302);  // RED #E5484D',
+      '  vec3 low1 = vec3(0.118, 0.561, 0.353);   // deep green edge',
+      '  vec3 low2 = vec3(0.357, 0.204, 0.722);   // deep purple edge',
+      '  vec3 low3 = vec3(0.761, 0.255, 0.498);   // deep pink edge',
+      '  vec3 low4 = vec3(0.651, 0.118, 0.200);   // deep crimson edge',
+      '  vec3 top1 = vec3(0.486, 0.910, 0.647);   // bright green fringe',
+      '  vec3 top2 = vec3(0.769, 0.647, 1.000);   // bright lilac fringe',
+      '  vec3 top3 = vec3(0.984, 0.761, 0.859);   // bright pink fringe',
+      '  vec3 top4 = vec3(1.000, 0.608, 0.561);   // coral fringe',
       '  vec3 body, lower, top, bodyNext, lowerNext, topNext;',
       '  if(ph < 0.5){ body = body1; lower = low1; top = top1; }',
       '  else if(ph < 1.5){ body = body2; lower = low2; top = top2; }',
@@ -402,7 +398,9 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.19);}
       '  // combine',
       '  vec3 col = sky;',
       '  // soft blurred aurora edge via gentle falloff',
-      '  col += auroraColor * min(aurora, 2.4) * uIntensity;',
+      '  vec3 ag = auroraColor * min(aurora, 2.0) * uIntensity;',
+      '  float agMax = max(ag.r, max(ag.g, ag.b));',
+      '  col += ag * min(1.0, 0.85 / max(agMax, 0.001)); // hue-safe clip: never blows to white',
       '  col += vec3(1.0, 1.0, 1.0) * star * starMask * 0.85;',
       '  // deep vignette',
       '  float vig = smoothstep(1.35, 0.25, distance(uv, vec2(0.5, 0.45)));',

@@ -13,28 +13,43 @@
     <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/png" href="images/logo.png">
     <link rel="stylesheet" href="src/main.css">
+    <link rel="stylesheet" href="src/sky.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/3.5.0/remixicon.min.css">
 </head>
 
 <body>
+    <!-- ===== AURORA SKY (shared scene, mirrors index.html) ===== -->
+    <div class="scene" aria-hidden="true">
+      <canvas id="aurora-canvas"></canvas>
+      <div class="aurora-fallback"></div>
+      <div class="sky-overlay"></div>
+      <div class="haze-seam h1" aria-hidden="true"></div>
+      <div class="terrain-layer t-upper" id="layerUpper" aria-hidden="true">
+        <img src="images/aurora/terrain-upper.jpg" alt="" onerror="this.parentElement.classList.add('hidden')">
+      </div>
+      <div class="haze-seam h2" aria-hidden="true"></div>
+      <div class="terrain-layer t-mid" id="layerMid" aria-hidden="true">
+        <img src="images/aurora/terrain-mid.jpg" alt="" onerror="this.parentElement.classList.add('hidden')">
+      </div>
+      <div class="haze-seam h3" aria-hidden="true"></div>
+      <div class="city-band" id="cityBand">
+        <img id="cityPhoto" src="images/aurora/city-anchorage.jpg" alt="Anchorage city rooftops with snow-covered Chugach Mountains behind" onerror="this.parentElement.classList.add('hidden')">
+      </div>
+      <div class="haze-seam h4" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+
     <!-- ===== NAVBAR ===== -->
     <nav>
-        <div class="nav-item">
-            <a href="index.html">
-                <img src="images/logo.png" alt="Sebastian Rusbacky logo" width="110" height="98">
-            </a>
-        </div>
-
-        <div class="nav-item">
-            <ul class="nav-links">
-                <li class="link"><a href="index.html">Home</a></li>
-                <li class="link"><a href="about.html" class="active">About</a></li>
-                <li class="link"><a href="contact.html">Contact</a></li>
-            </ul>
-        </div>
-
-        <div class="nav-item">
-            <a class="btn" href="mailto:monkeyr@outlook.com">Hire me</a>
+        <a class="wordmark" href="index.html">Sebastian Rusbacky</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="about.html" class="active">About</a>
+            <a href="contact.html">Contact</a>
+            <a class="btn btn-primary hire" href="mailto:monkeyr@outlook.com">Hire me</a>
         </div>
     </nav>
 
@@ -54,8 +69,8 @@
             <p>
                 Lately I have been exploring web technologies — HTML, CSS, and JavaScript — and enjoying the process of turning small ideas into real pages. There is still a lot to learn, and I am taking it one project at a time.
             </p>
-            <a class="btn" href="contact.html">Contact Me</a>
-            <a class="btn" href="resume.docx" download>Download Resume</a>
+            <a class="btn btn-primary" href="contact.html">Contact Me</a>
+            <a class="btn btn-ghost" href="resume.docx" download>Download Resume</a>
         </div>
 
         <div class="image slide-in">
@@ -74,6 +89,8 @@
         </div>
     </footer>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="src/sky.js"></script>
     <script src="src/main.js"></script>
 </body>
 
