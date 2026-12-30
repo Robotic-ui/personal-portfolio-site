@@ -40,7 +40,8 @@ a{color:inherit}
 /* ============ SKY / CANVAS / TERRAIN / CITY ============ */
 .scene{position:fixed; inset:0; z-index:0; overflow:hidden; background:linear-gradient(180deg,#060B1E 0%,#0A1230 30%,#1E3C72 58%,#3A2E5E 78%,#6B4A7A 92%,#C98AA0 100%);}
 #aurora-canvas{position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none;}
-.sky-overlay{position:absolute; inset:0; z-index:2; background:linear-gradient(180deg,rgba(6,11,30,.55) 0%,rgba(10,18,48,.30) 40%,rgba(6,11,30,.35) 100%); pointer-events:none;}
+/* lightened at top so the aurora band glows under the nav; darker low for mountains */
+.sky-overlay{position:absolute; inset:0; z-index:2; background:linear-gradient(180deg,rgba(6,11,30,.18) 0%,rgba(10,18,48,.12) 34%,rgba(6,11,30,.30) 100%); pointer-events:none;}
 /* soft CSS fallback aurora (used only when WebGL/three.js fails) — no repeating tile */
 .aurora-fallback{position:absolute; inset:0; z-index:1; pointer-events:none; display:none;
   background:
@@ -62,9 +63,9 @@ body.aurora-failed #aurora-canvas{display:none}
 /* soft vignette at page edges */
 .vignette{position:absolute; inset:0; z-index:6; pointer-events:none; background:radial-gradient(ellipse 120% 90% at 50% 45%,transparent 55%,rgba(3,6,15,.45) 100%);}
 .city-band img{display:block; width:100%; height:auto; max-height:42vh; object-fit:cover; object-position:bottom center;
-  filter:brightness(.5) saturate(.7) hue-rotate(-8deg);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 28%);
-  mask-image:linear-gradient(180deg,transparent 0%,#000 28%);}
+  filter:brightness(.76) saturate(.89) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 38%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 38%);}
 .city-band::after{content:""; position:absolute; inset:0; background:rgba(6,11,30,.40);
   -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 35%);
   mask-image:linear-gradient(180deg,transparent 0%,#000 35%);}
@@ -72,14 +73,24 @@ body.aurora-failed #aurora-canvas{display:none}
 /* parallax terrain photo layers — nightified, bottom-aligned */
 .terrain-layer{position:absolute; left:0; right:0; bottom:0; z-index:3; pointer-events:none; line-height:0; overflow:hidden;}
 .terrain-layer img{display:block; width:100%; height:100%; object-fit:cover; object-position:center bottom;
-  filter:brightness(.5) saturate(.72) hue-rotate(-8deg);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 35%);
-  mask-image:linear-gradient(180deg,transparent 0%,#000 35%);}
+  filter:brightness(.67) saturate(.80) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 47%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 47%);}
 .terrain-layer.hidden{display:none}
-.terrain-layer.t-upper{bottom:20vh; height:40vh; z-index:2; opacity:.8;}
-.terrain-layer.t-upper img{filter:brightness(.38) saturate(.6) hue-rotate(-6deg);}
-.terrain-layer.t-mid{bottom:13vh; height:32vh; z-index:3; opacity:.9;}
-.terrain-layer.t-mid img{filter:brightness(.45) saturate(.68) hue-rotate(-8deg);}
+.terrain-layer.t-upper{bottom:20vh; height:40vh; z-index:2; opacity:.8;
+  /* fade left+right edges so leftover branch slivers dissolve into the sky */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);}
+.terrain-layer.t-upper img{filter:brightness(.64) saturate(.79) hue-rotate(-3deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 50%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 50%);}
+.terrain-layer.t-mid{bottom:13vh; height:32vh; z-index:3; opacity:.9;
+  /* fade the LEFT edge — terrain-mid photo still has branch remnants there */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 24%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 24%);}
+.terrain-layer.t-mid img{filter:brightness(.74) saturate(.85) hue-rotate(-5deg);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 45%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 45%);}
 /* aurora spill: faint tint over terrain, tracks palette ~6s */
 .spill-glow{position:absolute; left:0; right:0; bottom:0; height:60vh; z-index:4; pointer-events:none; mix-blend-mode:screen; background-color:rgba(86,232,165,.10); opacity:.85; animation:spillTint 6s ease-in-out infinite alternate;}
 @keyframes spillTint{0%{background-color:rgba(86,232,165,.11)}50%{background-color:rgba(232,121,249,.10)}100%{background-color:rgba(34,211,238,.10)}}
@@ -132,8 +143,9 @@ footer{margin-top:auto; width:100%; max-width:1080px; padding:2rem 0 0; text-ali
 html[data-theme='curtains']{--text:#EAF2FF;--muted:#A9B8D9;--cardbg:rgba(10,18,48,.55);--cardborder:rgba(120,160,220,.28);}
 html[data-theme='curtains'] .scene{background:linear-gradient(180deg,#060B1E 0%,#0A1230 28%,#1E3C72 52%,#3A2E5E 74%,#6B4A7A 88%,#C98AA0 100%);}
 html[data-theme='curtains'] h1{color:#F2F7FF; text-shadow:0 2px 30px rgba(86,232,165,.25);}
-html[data-theme='curtains'] .city-band img{filter:brightness(.55) saturate(.72) hue-rotate(-6deg);}
-html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.38);}
+/* V2+V3 midpoint brightness — user picked split-the-difference 2026-12-29 */
+html[data-theme='curtains'] .city-band img{filter:brightness(.76) saturate(.89) hue-rotate(-5deg);}
+html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.19);}
 
 
 
@@ -362,7 +374,7 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.38);}
       '  float band = smoothstep(botEdge, botEdge + 0.10, uv.y) * (1.0 - smoothstep(topEdge - 0.08, topEdge + 0.05, uv.y));',
       '  // large soft cloud-like density within the band (not ray columns)',
       '  float cloud = fbm(vec2(wob.x * 3.0 + t * 0.5, uv.y * 3.5 - t * 0.3));',
-      '  float density = smoothstep(0.25, 0.85, cloud);',
+      '  float density = smoothstep(0.20, 0.75, cloud);',
       '  // slow evolving envelope (~4–8s): regions swell, drift and dissolve',
       '  float envelope = 0.45 + 0.55 * (0.5 + 0.5 * sin(t * 1.9 + fbm(vec2(uv.x * 1.1, t * 0.22)) * 6.283));',
       '  float envDrift = 0.65 + 0.35 * sin(uTime * 0.45 + uv.x * 2.2 + cloud * 2.0);',
@@ -376,7 +388,7 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.38);}
       '  float height = clamp((uv.y - botEdge) / max(topEdge - botEdge, 0.001), 0.0, 1.0);',
       '  vec3 ramp = mix(lower, body, smoothstep(0.0, 0.45, height));',
       '  ramp = mix(ramp, top, smoothstep(0.55, 1.0, height));',
-      '  vec3 auroraColor = ramp * glow;',
+      '  vec3 auroraColor = ramp;  // linear glow — squared falloff was erasing the band',
       '  float aurora = glow;',
       '',
       '  // stars: soft specks with slow twinkle',
@@ -410,9 +422,9 @@ html[data-theme='curtains'] .city-band::after{background:rgba(6,11,30,.38);}
       uniforms: {
         uTime: { value: 0 },
         uMouse: { value: new THREE.Vector2(0.5, 0.5) },
-        uBandY: { value: 0.60 },
+        uBandY: { value: 0.82 },   /* band rides just under the nav bar (was 0.60) */
         uBandHeight: { value: 0.28 },
-        uIntensity: { value: 1.0 },
+        uIntensity: { value: 1.2 },
         uAspect: { value: window.innerWidth / window.innerHeight },
         uScroll: { value: 0 }
       }
